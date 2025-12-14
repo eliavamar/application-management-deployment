@@ -1,0 +1,179 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-backend
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  replicas: {{ .Values.backend.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "full-stack-app.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        {{- include "full-stack-app.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: backend
+    spec:
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "full-stack-app.serviceAccountName" . }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+      - name: prestart
+        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+        imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+        command: ["bash", "scripts/prestart.sh"]
+        env:
+        - name: PROJECT_NAME
+          value: {{ .Values.backend.env.projectName | quote }}
+        - name: DOMAIN
+          value: {{ .Values.global.domain | quote }}
+        - name: ENVIRONMENT
+          value: {{ .Values.global.environment | quote }}
+        - name: FRONTEND_HOST
+          value: {{ .Values.backend.env.frontendHost | quote }}
+        - name: BACKEND_CORS_ORIGINS
+          value: {{ .Values.backend.env.backendCorsOrigins | quote }}
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: secret-key
+        - name: FIRST_SUPERUSER
+          value: {{ .Values.backend.env.firstSuperuser | quote }}
+        - name: FIRST_SUPERUSER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: first-superuser-password
+        - name: SMTP_HOST
+          value: {{ .Values.backend.env.smtpHost | quote }}
+        - name: SMTP_USER
+          value: {{ .Values.backend.env.smtpUser | quote }}
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: smtp-password
+        - name: EMAILS_FROM_EMAIL
+          value: {{ .Values.backend.env.emailsFromEmail | quote }}
+        - name: SMTP_TLS
+          value: {{ .Values.backend.env.smtpTls | quote }}
+        - name: SMTP_SSL
+          value: {{ .Values.backend.env.smtpSsl | quote }}
+        - name: SMTP_PORT
+          value: {{ .Values.backend.env.smtpPort | quote }}
+        - name: POSTGRES_SERVER
+          value: {{ include "full-stack-app.fullname" . }}-database
+        - name: POSTGRES_PORT
+          value: {{ .Values.database.service.port | quote }}
+        - name: POSTGRES_DB
+          value: {{ .Values.database.env.postgresDb | quote }}
+        - name: POSTGRES_USER
+          value: {{ .Values.database.env.postgresUser | quote }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-database-secret
+              key: postgres-password
+        - name: SENTRY_DSN
+          value: {{ .Values.backend.env.sentryDsn | quote }}
+      containers:
+      - name: backend
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 12 }}
+        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+        imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.backend.service.targetPort }}
+          protocol: TCP
+        livenessProbe:
+          httpGet:
+            path: /api/v1/utils/health-check/
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 5
+        readinessProbe:
+          httpGet:
+            path: /api/v1/utils/health-check/
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        env:
+        - name: PROJECT_NAME
+          value: {{ .Values.backend.env.projectName | quote }}
+        - name: DOMAIN
+          value: {{ .Values.global.domain | quote }}
+        - name: ENVIRONMENT
+          value: {{ .Values.global.environment | quote }}
+        - name: FRONTEND_HOST
+          value: {{ .Values.backend.env.frontendHost | quote }}
+        - name: BACKEND_CORS_ORIGINS
+          value: {{ .Values.backend.env.backendCorsOrigins | quote }}
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: secret-key
+        - name: FIRST_SUPERUSER
+          value: {{ .Values.backend.env.firstSuperuser | quote }}
+        - name: FIRST_SUPERUSER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: first-superuser-password
+        - name: SMTP_HOST
+          value: {{ .Values.backend.env.smtpHost | quote }}
+        - name: SMTP_USER
+          value: {{ .Values.backend.env.smtpUser | quote }}
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-backend-secret
+              key: smtp-password
+        - name: EMAILS_FROM_EMAIL
+          value: {{ .Values.backend.env.emailsFromEmail | quote }}
+        - name: SMTP_TLS
+          value: {{ .Values.backend.env.smtpTls | quote }}
+        - name: SMTP_SSL
+          value: {{ .Values.backend.env.smtpSsl | quote }}
+        - name: SMTP_PORT
+          value: {{ .Values.backend.env.smtpPort | quote }}
+        - name: POSTGRES_SERVER
+          value: {{ include "full-stack-app.fullname" . }}-database
+        - name: POSTGRES_PORT
+          value: {{ .Values.database.service.port | quote }}
+        - name: POSTGRES_DB
+          value: {{ .Values.database.env.postgresDb | quote }}
+        - name: POSTGRES_USER
+          value: {{ .Values.database.env.postgresUser | quote }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "full-stack-app.fullname" . }}-database-secret
+              key: postgres-password
+        - name: SENTRY_DSN
+          value: {{ .Values.backend.env.sentryDsn | quote }}
+        resources:
+          {{- toYaml .Values.backend.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

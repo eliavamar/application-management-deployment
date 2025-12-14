@@ -1,0 +1,200 @@
+# Default values for full-stack-app
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global configuration
+global:
+  domain: localhost
+  environment: local
+  stackName: full-stack-fastapi-project
+
+# Backend configuration
+backend:
+  replicaCount: 1
+  image:
+    repository: backend
+    pullPolicy: Never
+    tag: "latest"
+  
+  service:
+    type: ClusterIP
+    port: 8000
+    targetPort: 8000
+  
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 500m
+      memory: 512Mi
+  
+  env:
+    projectName: "Full Stack FastAPI Project"
+    frontendHost: "http://localhost:8080"
+    backendCorsOrigins: "http://localhost,https://localhost,http://localhost:8080,https://localhost:8080"
+    secretKey: "changethis"
+    firstSuperuser: "admin@example.com"
+    firstSuperuserPassword: "changethis"
+    smtpHost: ""
+    smtpUser: ""
+    smtpPassword: ""
+    emailsFromEmail: "info@example.com"
+    smtpTls: "True"
+    smtpSsl: "False"
+    smtpPort: "587"
+    sentryDsn: ""
+
+# Frontend configuration
+frontend:
+  replicaCount: 1
+  image:
+    repository: frontend
+    pullPolicy: Never
+    tag: "latest"
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 80
+  
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+  
+  buildArgs:
+    viteApiUrl: "http://localhost:8080"
+    nodeEnv: "production"
+
+# Database configuration
+database:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "17"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 5432
+    targetPort: 5432
+  
+  persistence:
+    enabled: true
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    size: 8Gi
+  
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 500m
+      memory: 512Mi
+  
+  env:
+    postgresDb: "app"
+    postgresUser: "postgres"
+    postgresPassword: "changethis"
+
+# Adminer configuration (database management UI)
+adminer:
+  enabled: false
+  image:
+    repository: adminer
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 8080
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Metrics Server configuration
+metricsServer:
+  enabled: false
+  image:
+    repository: registry.k8s.io/metrics-server/metrics-server
+    tag: "v0.8.0"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 443
+    targetPort: 10250
+  
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  
+  args:
+    - --cert-dir=/tmp
+    - --secure-port=10250
+    - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
+    - --kubelet-use-node-status-port
+    - --metric-resolution=15s
+    - --kubelet-insecure-tls
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: localhost
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+        - path: /
+          pathType: Prefix
+          service: frontend
+  tls: []
+  # - secretName: chart-example-tls
+  #   hosts:
+  #     - chart-example.local
+
+# Service Account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Pod Security Context
+podSecurityContext: {}
+  # fsGroup: 2000
+
+# Security Context
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}

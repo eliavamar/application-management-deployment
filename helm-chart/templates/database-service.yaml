@@ -1,0 +1,19 @@
+{{- if .Values.database.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-database
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+spec:
+  type: {{ .Values.database.service.type }}
+  ports:
+  - port: {{ .Values.database.service.port }}
+    targetPort: postgres
+    protocol: TCP
+    name: postgres
+  selector:
+    {{- include "full-stack-app.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+{{- end }}

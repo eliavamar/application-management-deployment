@@ -1,0 +1,107 @@
+{{- if .Values.metricsServer.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - nodes/metrics
+  verbs:
+  - get
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - nodes
+  - nodes/stats
+  - namespaces
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+subjects:
+- kind: ServiceAccount
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server-aggregated
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+- apiGroups:
+  - metrics.k8s.io
+  resources:
+  - pods
+  - nodes
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server:system:auth-delegator
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+- kind: ServiceAccount
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server-auth-reader
+  namespace: kube-system
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: extension-apiserver-authentication-reader
+subjects:
+- kind: ServiceAccount
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  namespace: {{ .Release.Namespace }}
+{{- end }}

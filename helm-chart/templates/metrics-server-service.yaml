@@ -1,0 +1,19 @@
+{{- if .Values.metricsServer.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "full-stack-app.fullname" . }}-metrics-server
+  labels:
+    {{- include "full-stack-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+spec:
+  type: {{ .Values.metricsServer.service.type }}
+  ports:
+  - name: https
+    port: {{ .Values.metricsServer.service.port }}
+    targetPort: {{ .Values.metricsServer.service.targetPort }}
+    protocol: TCP
+  selector:
+    {{- include "full-stack-app.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-server
+{{- end }}
